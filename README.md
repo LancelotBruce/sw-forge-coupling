@@ -1,5 +1,7 @@
 # sw-forge · SolidWorks 自动化技能套件
 
+> **已归档**：本仓功能已并入 [`LancelotBruce/sw-forge`](https://github.com/LancelotBruce/sw-forge)。一键安装、Release 资产与自动发布流水线请看主仓，本仓仅保留历史记录。
+
 ![version](https://img.shields.io/badge/version-0.2.3-blue) ![platform](https://img.shields.io/badge/SolidWorks-2024%20%2F%202025-orange) ![python](https://img.shields.io/badge/Python-3.9%2B-green) ![license](https://img.shields.io/badge/license-MIT-green)
 
 **SolidWorks 自动化技能套件**：五个工具包、**88 个工具 / 91 个底层操作（op）**，通过一条本地 Python COM 桥驱动 SolidWorks 2024/2025。给 AI 助手接上它，就能用一句话完成建模、改特征、调参数、装配检查、出工程图和导出图纸；也可以直接作为命令行、HTTP 或 MCP 接口调用。
