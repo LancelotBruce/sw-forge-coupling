@@ -29,7 +29,7 @@ if ([string]$corePkg.version -ne $version) {
     throw "版本不一致：tag $Tag，core package.json 为 $($corePkg.version)"
 }
 
-foreach ($tool in @('node', 'pnpm')) {
+foreach ($tool in @('node', 'npm')) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
         throw "缺少命令：$tool"
     }
@@ -56,6 +56,19 @@ Get-ChildItem -LiteralPath $bundleRoot -Recurse -Force -Directory |
 Get-ChildItem -LiteralPath $bundleRoot -Recurse -Force -File -Include *.pyc, *.pyo |
     Remove-Item -Force -ErrorAction SilentlyContinue
 
+# 把 workspace:* 协议改写为具体版本号，让打包出的 npm 包和本地目录安装都能直接使用。
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+foreach ($pkg in @('feature', 'surface', 'mesh', 'param')) {
+    $manifestPath = Join-Path $bundleRoot "packages\$pkg\package.json"
+    if (Test-Path -LiteralPath $manifestPath) {
+        $raw = [IO.File]::ReadAllText($manifestPath, [Text.Encoding]::UTF8)
+        $updated = [regex]::Replace($raw, '"sw-forge"\s*:\s*"workspace:\*"', '"sw-forge": "' + $version + '"')
+        if ($updated -ne $raw) {
+            [IO.File]::WriteAllText($manifestPath, $updated, $utf8NoBom)
+        }
+    }
+}
+
 $commit = ''
 if (Test-Path -LiteralPath (Join-Path $source '.git')) {
     try {
@@ -80,18 +93,19 @@ $meta | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $bundleRoo
 $zipPath = Join-Path $out "sw-forge-$Tag.zip"
 Compress-Archive -LiteralPath $bundleRoot -DestinationPath $zipPath -Force
 Copy-Item -LiteralPath $zipPath -Destination (Join-Path $out 'sw-forge-bundle.zip') -Force
-Remove-Item -LiteralPath $stage -Recurse -Force
 
 foreach ($pkg in @('core', 'feature', 'surface', 'mesh', 'param')) {
-    $pkgDir = Join-Path $swForge "packages\$pkg"
+    $pkgDir = Join-Path $bundleRoot "packages\$pkg"
     Push-Location -LiteralPath $pkgDir
     try {
-        & pnpm pack --pack-destination $out
-        if ($LASTEXITCODE -ne 0) { throw "pnpm pack 失败：$pkg" }
+        & npm pack --pack-destination $out
+        if ($LASTEXITCODE -ne 0) { throw "npm pack 失败：$pkg" }
     } finally {
         Pop-Location
     }
 }
+
+Remove-Item -LiteralPath $stage -Recurse -Force
 
 $files = Get-ChildItem -LiteralPath $out -File |
     Where-Object { $_.Name -ne 'SHA256SUMS.txt' } |
