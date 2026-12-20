@@ -28,10 +28,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pnpm
-        shell: pwsh
-        run: npm install -g pnpm@10
-
       - name: Clone upstream sw-forge
         shell: pwsh
         run: |
